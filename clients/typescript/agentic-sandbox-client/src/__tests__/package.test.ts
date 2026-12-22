@@ -31,6 +31,18 @@ describe("package.json", () => {
     expect(pkg.scripts).not.toHaveProperty(name);
   });
 
+  it("includes the repository license at the package root", () => {
+    // npm automatically packs a LICENSE from the package root, not the
+    // parent repository.
+    const packageLicense = readFileSync(
+      new URL("../../LICENSE", import.meta.url),
+    );
+    const repositoryLicense = readFileSync(
+      new URL("../../../../../LICENSE", import.meta.url),
+    );
+    expect(packageLicense).toEqual(repositoryLicense);
+  });
+
   it("builds dist before packing", () => {
     expect(pkg.scripts.prepack).toBe("npm run build");
   });
