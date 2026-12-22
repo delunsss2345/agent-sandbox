@@ -17,7 +17,10 @@ import { describe, expect, it } from "vitest";
 
 const pkg = JSON.parse(
   readFileSync(new URL("../../package.json", import.meta.url), "utf8"),
-) as { scripts: Record<string, string> };
+) as {
+  dependencies: Record<string, string>;
+  scripts: Record<string, string>;
+};
 
 describe("package.json", () => {
   // These scripts ship in the published package and run (or are flagged by
@@ -29,6 +32,12 @@ describe("package.json", () => {
     "prepare",
   ])("has no %s script", (name) => {
     expect(pkg.scripts).not.toHaveProperty(name);
+  });
+
+  it("ships the WebSocket types required by SDK consumers", () => {
+    // @kubernetes/client-node pulls in isomorphic-ws. Its declarations
+    // reference ws, so strict TypeScript consumers need its types installed.
+    expect(pkg.dependencies).toHaveProperty("@types/ws");
   });
 
   it("builds dist before packing", () => {
