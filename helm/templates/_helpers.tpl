@@ -24,8 +24,8 @@ Common labels.
 */}}
 {{- define "agent-sandbox.labels" -}}
 helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version | quote }}
-app.kubernetes.io/name: {{ include "agent-sandbox.name" . }}
-app.kubernetes.io/instance: {{ .Release.Name }}
+app.kubernetes.io/name: {{ include "agent-sandbox.name" . | quote }}
+app.kubernetes.io/instance: {{ .Release.Name | quote }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- $version := .Values.image.tag | default .Chart.AppVersion }}
 {{- if $version }}
@@ -37,8 +37,8 @@ app.kubernetes.io/version: {{ $version | quote }}
 Selector labels used by Deployment and Service.
 */}}
 {{- define "agent-sandbox.selectorLabels" -}}
-app.kubernetes.io/name: {{ include "agent-sandbox.name" . }}
-app.kubernetes.io/instance: {{ .Release.Name }}
+app.kubernetes.io/name: {{ include "agent-sandbox.name" . | quote }}
+app.kubernetes.io/instance: {{ .Release.Name | quote }}
 {{- end }}
 
 {{/*
