@@ -319,15 +319,18 @@ function isValidDNSSubdomain(s: string): boolean {
   return s.length <= DNS_SUBDOMAIN_MAX_LENGTH && DNS_SUBDOMAIN_RE.test(s);
 }
 
-/**
- * Rejects a non-positive or non-finite ready timeout. A NaN or Infinity would
- * slip through `??` and defeat every deadline check in the ready-wait loop
- * (`NaN <= 0` is false), hanging the caller.
- */
+// Node schedules a 1 ms timer if the delay exceeds 2^31 - 1 milliseconds.
+const MAX_SANDBOX_READY_TIMEOUT_SECONDS = 2_147_483_647 / 1000;
+
 function validateSandboxReadyTimeout(seconds: number | undefined): void {
-  if (seconds !== undefined && (!Number.isFinite(seconds) || seconds <= 0)) {
+  if (
+    seconds !== undefined &&
+    (!Number.isFinite(seconds) ||
+      seconds <= 0 ||
+      seconds > MAX_SANDBOX_READY_TIMEOUT_SECONDS)
+  ) {
     throw new SandboxError(
-      `sandboxReadyTimeout must be a positive number, got: ${seconds}`,
+      `sandboxReadyTimeout must be a positive number of seconds <= ${MAX_SANDBOX_READY_TIMEOUT_SECONDS}, got: ${seconds}`,
     );
   }
 }

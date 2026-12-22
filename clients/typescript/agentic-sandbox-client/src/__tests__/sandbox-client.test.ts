@@ -194,6 +194,18 @@ describe("SandboxClient (registry)", () => {
       );
     });
 
+    it("rejects a timeout above the supported Node timer range", () => {
+      expect(
+        () => new SandboxClient({ sandboxReadyTimeout: 2147483.648 }),
+      ).toThrow(/sandboxReadyTimeout.*2147483\.647/);
+    });
+
+    it("accepts the maximum supported Node timer delay in seconds", () => {
+      expect(
+        () => new SandboxClient({ sandboxReadyTimeout: 2147483.647 }),
+      ).not.toThrow();
+    });
+
     it("accepts positive fractional timeout", () => {
       expect(
         () => new SandboxClient({ sandboxReadyTimeout: 0.1 }),
@@ -903,6 +915,20 @@ describe("SandboxClient (registry)", () => {
         }),
       ).rejects.toThrow(SandboxError);
       expect(mockCreateNamespacedCustomObject).not.toHaveBeenCalled();
+    });
+
+    it("rejects an overflowing ready timeout before creating the claim", async () => {
+      mockSandboxReadyFlow("sandbox-timeout-overflow");
+
+      const client = new SandboxClient();
+      await expect(
+        client.createSandbox("tpl", "default", {
+          sandboxReadyTimeout: 2147483.648,
+        }),
+      ).rejects.toThrow(/sandboxReadyTimeout.*2147483\.647/);
+      expect(mockCreateNamespacedCustomObject).not.toHaveBeenCalled();
+      expect(mockGetNamespacedCustomObject).not.toHaveBeenCalled();
+      expect(mockWatchFn).not.toHaveBeenCalled();
     });
 
     it("cleans up orphaned claim when sandbox watch fails", async () => {
@@ -1843,6 +1869,20 @@ describe("SandboxClient (registry)", () => {
         new SandboxClient().getSandboxByName(name),
       ).rejects.toBeInstanceOf(SandboxError);
       expect(mockGetNamespacedCustomObject).not.toHaveBeenCalled();
+    });
+
+    it("rejects an overflowing ready timeout before reading the sandbox", async () => {
+      mockGetNamespacedCustomObject.mockResolvedValue(
+        sandboxObj("sb-timeout-overflow", true),
+      );
+
+      await expect(
+        new SandboxClient().getSandboxByName("sb-timeout-overflow", undefined, {
+          sandboxReadyTimeout: 2147483.648,
+        }),
+      ).rejects.toThrow(/sandboxReadyTimeout.*2147483\.647/);
+      expect(mockGetNamespacedCustomObject).not.toHaveBeenCalled();
+      expect(mockWatchFn).not.toHaveBeenCalled();
     });
 
     it("rejects a non-positive or non-finite sandboxReadyTimeout", async () => {

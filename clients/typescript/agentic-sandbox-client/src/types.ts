@@ -25,6 +25,7 @@ export interface SandboxClientOptions {
    */
   kubeConfig?: k8s.KubeConfig;
   namespace?: string;
+  /** Default ready timeout in seconds (positive and at most 2147483.647). */
   sandboxReadyTimeout?: number;
   enableTracing?: boolean;
   traceServiceName?: string;
@@ -432,6 +433,10 @@ export interface VolumeClaimTemplate {
 export type ShutdownPolicy = "Delete" | "DeleteForeground" | "Retain";
 
 export interface CreateSandboxOptions {
+  /**
+   * Ready timeout in seconds (positive and at most 2147483.647).
+   * Defaults to the client's `sandboxReadyTimeout`.
+   */
   sandboxReadyTimeout?: number;
   labels?: Record<string, string>;
   /**
@@ -532,8 +537,8 @@ export interface GetSandboxByNameOptions {
    */
   waitForReady?: boolean;
   /**
-   * Seconds to wait for the Sandbox to become Ready. Must be a positive
-   * number. Defaults to the client's `sandboxReadyTimeout`.
+   * Ready timeout in seconds (positive and at most 2147483.647).
+   * Defaults to the client's `sandboxReadyTimeout`.
    */
   sandboxReadyTimeout?: number;
 }
