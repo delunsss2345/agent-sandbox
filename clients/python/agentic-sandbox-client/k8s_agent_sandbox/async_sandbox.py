@@ -334,6 +334,7 @@ class AsyncSandbox:
         if self._is_closed:
             return
 
+        self._pod_name = None
         await self.connector.close()
 
         self._commands = None

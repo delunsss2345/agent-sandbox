@@ -287,6 +287,17 @@ class TestAsyncSandbox(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await self.sandbox.get_pod_name(), "cached-pod-name")
         self.mock_k8s_helper.get_sandbox.assert_not_awaited()
 
+    async def test_get_pod_name_refreshes_after_close(self):
+        self.mock_k8s_helper.get_sandbox.side_effect = [
+            {"metadata": {"annotations": {"agents.x-k8s.io/pod-name": "first-pod"}}},
+            {"metadata": {"annotations": {"agents.x-k8s.io/pod-name": "replacement-pod"}}},
+        ]
+        self.assertEqual(await self.sandbox.get_pod_name(), "first-pod")
+
+        await self.sandbox.close_connection()
+
+        self.assertEqual(await self.sandbox.get_pod_name(), "replacement-pod")
+
     async def test_status_not_found(self):
         self.mock_k8s_helper.get_sandbox.return_value = None
         status, message = await self.sandbox.status()
