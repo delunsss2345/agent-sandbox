@@ -27,6 +27,7 @@ from .exceptions import (
     SandboxServiceUnavailableError,
     SandboxClaimFailedError,
     SandboxPortForwardError,
+    SandboxPortForwardTimeoutError,
     SandboxRequestError,
     SandboxResponseTooLargeError,
 )

@@ -62,6 +62,29 @@ from k8s_agent_sandbox.models import (
 )
 
 
+class TestPortForwardReadinessTimeout(unittest.TestCase):
+    @patch("subprocess.Popen")
+    @patch.object(LocalTunnelConnectionStrategy, "_preflight_check_router_service")
+    def test_expired_readiness_wait(self, _preflight, popen):
+        for config in (
+            SandboxLocalTunnelConnectionConfig(port_forward_ready_timeout=0),
+            SandboxdPodTunnelConnectionConfig(port_forward_ready_timeout=0),
+        ):
+            with self.subTest(config=type(config).__name__):
+                connector = SandboxConnector(
+                    "sandbox", "agents", config,
+                    SimpleNamespace(injected_api_client=None),
+                    get_pod_name=lambda: "sandbox-pod",
+                )
+                self.addCleanup(connector.close)
+                with patch.object(connector.strategy, "_get_free_port", return_value=18080):
+                    with self.assertRaises(SandboxPortForwardError) as caught:
+                        connector.connect()
+                self.assertIsInstance(caught.exception, TimeoutError)
+                popen.return_value.terminate.assert_called_once()
+                popen.reset_mock()
+
+
 class TestSandboxdRouterTunnel(unittest.TestCase):
     @patch("k8s_agent_sandbox.connector.subprocess.Popen")
     @patch.object(LocalTunnelConnectionStrategy, "_preflight_check_router_service")

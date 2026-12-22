@@ -38,6 +38,7 @@ from .exceptions import (
     SandboxNoServiceError,
     SandboxNotReadyError,
     SandboxPortForwardError,
+    SandboxPortForwardTimeoutError,
     SandboxRequestError,
 )
 from .models import (
@@ -923,7 +924,7 @@ class AsyncSandboxdPodTunnelStrategy:
                 await asyncio.sleep(0.05)
 
             await self._close_locked()
-            raise SandboxPortForwardError(
+            raise SandboxPortForwardTimeoutError(
                 "timed out waiting for sandboxd port-forward for "
                 f"{namespace}/{target}"
             )

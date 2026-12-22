@@ -361,8 +361,10 @@ class TestAsyncSandboxdConnector(unittest.IsolatedAsyncioTestCase):
 
         with self.assertRaisesRegex(
             SandboxPortForwardError, "sandbox-1.*agents|agents.*sandbox-1"
-        ):
+        ) as caught:
             await strategy.connect()
+        self.assertIsInstance(caught.exception, TimeoutError)
+        process.terminate.assert_called_once()
 
     async def test_tunnel_does_not_restart_after_close(self):
         strategy = AsyncSandboxdPodTunnelStrategy(

@@ -47,6 +47,7 @@ from .exceptions import (
     SandboxNoServiceError,
     SandboxNotReadyError,
     SandboxPortForwardError,
+    SandboxPortForwardTimeoutError,
     SandboxRequestError,
 )
 
@@ -371,7 +372,7 @@ class LocalTunnelConnectionStrategy(ConnectionStrategy):
                 time.sleep(0.05)
 
             self.close()
-            raise TimeoutError("Failed to establish tunnel to Router Service.")
+            raise SandboxPortForwardTimeoutError("Failed to establish tunnel to Router Service.")
         except Exception:
             status = "failure"
             raise
@@ -546,7 +547,7 @@ class SandboxdPodTunnelStrategy(ConnectionStrategy):
                     return self.base_url
                 time.sleep(0.05)
             self.close()
-            raise TimeoutError("Failed to establish sandboxd pod tunnel.")
+            raise SandboxPortForwardTimeoutError("Failed to establish sandboxd pod tunnel.")
         except Exception:
             status = "failure"
             raise

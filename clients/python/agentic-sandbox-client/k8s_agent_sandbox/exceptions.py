@@ -52,7 +52,11 @@ class SandboxWarmPoolNotFoundError(SandboxError):
 
 
 class SandboxPortForwardError(SandboxError):
-    """Raised when the port-forward process crashes."""
+    """Raised when port-forwarding fails."""
+
+
+class SandboxPortForwardTimeoutError(SandboxPortForwardError, TimeoutError):
+    """The port-forward process did not become ready before the deadline."""
 
 
 class SandboxMetadataError(SandboxError):
