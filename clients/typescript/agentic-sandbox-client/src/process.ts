@@ -401,7 +401,12 @@ export class ProcessClient {
 
     try {
       const resp = await client.execute(req, { timeoutMs, signal });
-      const decoder = new TextDecoder("utf-8", { fatal: false });
+      // Preserve a leading U+FEFF in command output rather than consuming it
+      // as a byte-order mark.
+      const decoder = new TextDecoder("utf-8", {
+        fatal: false,
+        ignoreBOM: true,
+      });
       return {
         exitCode: resp.exitCode,
         stdout: decoder.decode(resp.stdout),

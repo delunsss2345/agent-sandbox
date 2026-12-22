@@ -1144,6 +1144,33 @@ describe("Sandbox in-cluster connectivity", () => {
     expect(restBackend.healthHits).toBe(1);
   });
 
+  it("preserves leading U+FEFF in commands.run() stdout and stderr", async () => {
+    restBackend = await startRestBackend();
+    grpcBackend = await startGrpcBackend((router) => {
+      router.service(ProcessService, {
+        execute: () =>
+          create(ExecuteResponseSchema, {
+            exitCode: 0,
+            stdout: new TextEncoder().encode("\uFEFFout\n"),
+            stderr: Uint8Array.of(0xef, 0xbb, 0xbf, 0xff),
+          }),
+      });
+    });
+    sandbox = makeSandbox({
+      apiServerPort: UNUSED_API_SERVER_PORT,
+      restPort: restBackend.port,
+      grpcPort: grpcBackend.port,
+      connectivity: "in-cluster-pod-ip",
+      podIP: "127.0.0.1",
+    });
+
+    await expect(sandbox.commands.run("example")).resolves.toEqual({
+      exitCode: 0,
+      stdout: "\uFEFFout\n",
+      stderr: "\uFEFF\uFFFD",
+    });
+  });
+
   it("keeps polling health while sandboxd is not listening yet, within the connect budget", async () => {
     const restPort = await reserveFreePort();
     sandbox = makeSandbox({
