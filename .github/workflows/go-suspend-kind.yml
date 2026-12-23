@@ -1,0 +1,39 @@
+name: Go suspend on kind worker
+on:
+  push:
+    branches:
+      - qa/go-suspend-kind-worker-v2-20261223
+permissions:
+  contents: read
+concurrency:
+  group: go-suspend-kind-worker-20261223
+  cancel-in-progress: false
+jobs:
+  worker-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install pinned Kubernetes test tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          export GOBIN="$RUNNER_TEMP/kind-tools"
+          mkdir -p "$GOBIN"
+          go version
+          go install sigs.k8s.io/kind@v0.32.0
+          curl -fsSL --retry 3 https://dl.k8s.io/release/v1.36.1/bin/linux/amd64/kubectl -o "$GOBIN/kubectl"
+          curl -fsSL --retry 3 https://dl.k8s.io/release/v1.36.1/bin/linux/amd64/kubectl.sha256 -o "$GOBIN/kubectl.sha256"
+          (cd "$GOBIN"; printf '%s  kubectl\n' "$(cat kubectl.sha256)" | sha256sum -c -; chmod +x kubectl)
+          echo "$GOBIN" >> "$GITHUB_PATH"
+      - name: Compare official parent to the exact local candidate on a worker
+        shell: bash
+        run: |
+          set -euo pipefail
+          git bundle verify qa/kind-suspend/go-suspend-candidate.bundle
+          git fetch qa/kind-suspend/go-suspend-candidate.bundle refs/heads/fix/controller-suspend-pod-notfound-v2:refs/qa/go-suspend-candidate
+          test "$(git rev-parse refs/qa/go-suspend-candidate)" = 6971777f1d1df37fe9670a016858f419fcc3008a
+          bash qa/kind-suspend/run-kind-worker-check.sh "$PWD"
